@@ -1,12 +1,12 @@
 import random
 import logging
+import os
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from datetime import datetime
 
 # ===== КОНФИГ =====
 TOKEN = "8858339305:AAGFVSBkMCxDs_2Xj0AhD0sDp2zNdcNygBw"
@@ -17,8 +17,6 @@ dp = Dispatcher(storage=storage)
 
 # ===== СОСТОЯНИЯ =====
 class GameStates(StatesGroup):
-    roulette_bet = State()
-    duel_challenge = State()
     guess_number = State()
 
 # ===== ХРАНИЛИЩЕ =====
@@ -84,9 +82,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
     init_chat(chat_id)
     init_player(chat_id, user_id, callback.from_user.first_name)
     
-    # ============================================
     # 🔫 РУССКАЯ РУЛЕТКА
-    # ============================================
     if data == "game_roulette":
         chamber = random.randint(1, 6)
         shot = random.randint(1, 6)
@@ -101,7 +97,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
                 f"🔫 **Русская рулетка**\n\n"
                 f"💥 {callback.from_user.first_name} выстрелил...\n"
                 f"💀 **БАХ!** Патрон был в барабане!\n"
-                f"😵 Ты проиграл! Но не переживай, это просто игра.\n\n"
+                f"😵 Ты проиграл!\n\n"
                 f"🎯 Шанс был 1 к 6!"
             )
         else:
@@ -116,9 +112,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
             )
         await callback.answer()
     
-    # ============================================
     # 🎲 УГАДАЙ ЧИСЛО
-    # ============================================
     elif data == "game_guess":
         await state.set_state(GameStates.guess_number)
         number = random.randint(1, 10)
@@ -132,9 +126,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
         )
         await callback.answer()
     
-    # ============================================
     # 🃏 КАРТОЧНАЯ ИГРА
-    # ============================================
     elif data == "game_cards":
         cards = ["2♠", "3♠", "4♠", "5♠", "6♠", "7♠", "8♠", "9♠", "10♠", "J♠", "Q♠", "K♠", "A♠",
                  "2♥", "3♥", "4♥", "5♥", "6♥", "7♥", "8♥", "9♥", "10♥", "J♥", "Q♥", "K♥", "A♥",
@@ -168,9 +160,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
         )
         await callback.answer()
     
-    # ============================================
     # 🎯 ДАРТС
-    # ============================================
     elif data == "game_darts":
         target = random.randint(1, 10)
         throw = random.randint(1, 10)
@@ -196,9 +186,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
         )
         await callback.answer()
     
-    # ============================================
-    # 💰 КАЗИНО (чёт/нечет)
-    # ============================================
+    # 💰 КАЗИНО
     elif data == "game_casino":
         number = random.randint(1, 10)
         is_even = number % 2 == 0
@@ -235,17 +223,14 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
         await callback.message.answer(f"💰 **Казино**\n\n{result}")
         await callback.answer()
     
-    # ============================================
     # ⚡ ДУЭЛЬ
-    # ============================================
     elif data == "game_duel":
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="⚔️ Вызвать на дуэль", callback_data="duel_challenge")],
         ])
         await callback.message.answer(
             f"⚡ **Дуэль**\n\n"
-            f"Выбери соперника, написав его ник в чате,\n"
-            f"или нажми кнопку для вызова случайного игрока.",
+            f"Нажми кнопку для вызова случайного игрока.",
             reply_markup=keyboard
         )
         await callback.answer()
@@ -321,9 +306,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
             )
         await callback.answer()
     
-    # ============================================
     # 📊 СТАТИСТИКА
-    # ============================================
     elif data == "my_stats":
         player = stats[chat_id]["players"][user_id]
         total_wins = sum(player["wins"].values())
@@ -350,9 +333,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
         await callback.message.answer(text)
         await callback.answer()
     
-    # ============================================
     # 🏆 РЕЙТИНГ
-    # ============================================
     elif data == "rating":
         players = stats[chat_id]["players"]
         if not players:
@@ -375,9 +356,7 @@ async def handle_games(callback: types.CallbackQuery, state: FSMContext):
         await callback.message.answer(text)
         await callback.answer()
 
-# ============================================
-# 🎲 ОБРАБОТКА УГАДАЙКИ (сообщения)
-# ============================================
+# ===== ОБРАБОТКА УГАДАЙКИ =====
 @dp.message(GameStates.guess_number)
 async def process_guess(message: types.Message, state: FSMContext):
     chat_id = message.chat.id
@@ -421,10 +400,7 @@ async def process_guess(message: types.Message, state: FSMContext):
     except ValueError:
         await message.answer("⚠️ Введи число от 1 до 10!")
 
-# ============================================
-# ЗАПУСК
-# ============================================
+# ===== ЗАПУСК =====
 if __name__ == "__main__":
     print("🎮 Игровой бот запущен!")
-    print("Доступные игры: Русская рулетка, Угадайка, Карты, Дартс, Казино, Дуэль")
     dp.run_polling(bot)
